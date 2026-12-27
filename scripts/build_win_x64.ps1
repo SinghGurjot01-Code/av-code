@@ -17,6 +17,22 @@ $env:NODE_OPTIONS = "--max-old-space-size=8192"
 $env:CHILD_CONCURRENCY = "1"
 $env:VSCODE_QUALITY = "stable"
 
+# Code - OSS 1.151.1 invokes signtool.exe during win32 packaging (stripAuthenticodeSignature).
+# On windows-latest runners it lives under Windows Kits\10\bin\<ver>\x64 and isn't on PATH by default.
+if (-not (Get-Command signtool.exe -ErrorAction SilentlyContinue)) {
+    $kitRoot = Join-Path ${env:ProgramFiles(x86)} "Windows Kits\10\bin"
+    if (Test-Path $kitRoot) {
+        $signtool = Get-ChildItem -Path $kitRoot -Filter "signtool.exe" -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match "\\x64\\signtool\.exe$" } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+        if ($signtool) {
+            $env:PATH = "$($signtool.DirectoryName);$env:PATH"
+            Write-Host "Added signtool.exe directory to PATH: $($signtool.DirectoryName)"
+        }
+    }
+}
+
 Push-Location $vscodeDir
 try {
     Write-Host "Installing dependencies in Code - OSS via pnpm..."
