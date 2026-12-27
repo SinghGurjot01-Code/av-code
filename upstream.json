@@ -1,0 +1,33 @@
+{
+  "avCodeVersion": "0.1.0-preview.1",
+  "codeOss": {
+    "repo": "https://github.com/microsoft/vscode.git",
+    "tag": "1.151.1",
+    "commit": "5333c1dd678257d8b3d71cbd683e0923ad2d3d0d",
+    "nodeVersion": "24.22.3"
+  },
+  "avonCompiler": {
+    "repo": "SinghGurjot01-Code/AVON",
+    "releaseUrl": "https://github.com/SinghGurjot01-Code/AVON/releases/latest",
+    "recommendedVersion": "2.0.0",
+    "bundled": false
+  },
+  "bundledExtensions": [
+    {
+      "id": "LaRoft.avon-lang",
+      "version": "2.0.0",
+      "vsixFileName": "avon-lang-2.0.0.vsix",
+      "sha256": "EA165F8B35DE9F623143A4C1D1BFCC255C9A1B150A71DAAAE3B6184142FB96E4",
+      "sizeBytes": 81339,
+      "sourceRepo": "SinghGurjot01-Code/AVON",
+      "sourceCommit": "db31d69",
+      "sourcePath": "editors/vscode",
+      "openVsxPublished": false,
+      "note": "Not yet published to Open VSX; fetch_upstream.ps1 supports local D:\\Avon\\dist\\vscode\\avon-lang-2.0.0.vsix, -AvonVsixPath, or packaging from editors/vscode."
+    }
+  ],
+  "themeExtension": {
+    "id": "LaRoft.av-code-core",
+    "path": "extensions/av-code-core"
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "name": "av-code-core",
+  "displayName": "AV Code Core",
+  "description": "Built-in companion extension for AV Code: AVON Dark theme, Welcome screen, smart av auto-detection & 1-click installer, and 7-target build picker.",
+  "version": "0.1.0",
+  "publisher": "LaRoft",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Themes",
+    "Other"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "AVON Dark",
+        "label": "AVON Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/avon-dark-theme.json"
+      }
+    ],
+    "configuration": {
+      "title": "AV Code",
+      "properties": {
+        "avCode.target": {
+          "type": "string",
+          "default": "windows-x64",
+          "enum": [
+            "windows-x64",
+            "linux-x64",
+            "linux-arm64",
+            "macos-arm64",
+            "android-arm64",
+            "thumbv7m-none-eabi",
+            "wasm32"
+          ],
+          "description": "Active AVON compilation target shown in the status bar."
+        },
+        "avCode.checkUpdatesOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Check GitHub Releases for newer AVON compiler and AV Code versions on startup."
+        },
+        "avCode.showWelcomeOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the AV Code Welcome screen when no folder is open."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "avCode.openWelcome",
+        "title": "Open Welcome Screen",
+        "category": "AV Code"
+      },
+      {
+        "command": "avCode.newProject",
+        "title": "New AVON Project",
+        "category": "AV Code"
+      },
+      {
+        "command": "avCode.selectTarget",
+        "title": "Select Compilation Target",
+        "category": "AV Code"
+      },
+      {
+        "command": "avCode.buildForTarget",
+        "title": "Build Active File for Selected Target",
+        "category": "AV Code",
+        "icon": "$(package)"
+      },
+      {
+        "command": "avCode.installOrUpdateCompiler",
+        "title": "Install or Update AVON Compiler (av)",
+        "category": "AV Code"
+      },
+      {
+        "command": "avCode.checkCompiler",
+        "title": "Inspect Active AVON Compiler",
+        "category": "AV Code"
+      }
+    ]
+  }
+}
