@@ -37,8 +37,9 @@ if (-not $SkipInstaller) {
     Push-Location $vscodeDir
     try {
         Write-Host "Building Inno Setup installer..."
-        npm run gulp -- vscode-win32-x64-inno-updater
-        npm run gulp -- vscode-win32-x64-user-setup
+        pnpm run gulp vscode-win32-x64-inno-updater
+        if ($LASTEXITCODE -ne 0) { throw "gulp vscode-win32-x64-inno-updater failed" }
+        pnpm run gulp vscode-win32-x64-user-setup
         if ($LASTEXITCODE -ne 0) {
             throw "Inno Setup build failed."
         }

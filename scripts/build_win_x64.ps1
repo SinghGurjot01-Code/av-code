@@ -19,16 +19,16 @@ $env:VSCODE_QUALITY = "stable"
 
 Push-Location $vscodeDir
 try {
-    Write-Host "Installing npm dependencies in Code - OSS..."
-    npm ci
+    Write-Host "Installing dependencies in Code - OSS via pnpm..."
+    pnpm install --frozen-lockfile
     if ($LASTEXITCODE -ne 0) {
-        Write-Warning "npm ci failed; retrying with npm install..."
-        npm install --no-audit --no-fund
-        if ($LASTEXITCODE -ne 0) { throw "npm install failed" }
+        Write-Warning "pnpm install --frozen-lockfile failed; retrying without frozen lockfile..."
+        pnpm install --no-frozen-lockfile
+        if ($LASTEXITCODE -ne 0) { throw "pnpm install failed" }
     }
 
     Write-Host "Building AV Code (Windows x64)..."
-    npm run gulp -- vscode-win32-x64-min
+    pnpm run gulp vscode-win32-x64-min
     if ($LASTEXITCODE -ne 0) { throw "gulp vscode-win32-x64-min failed" }
 
     Write-Host "Build completed cleanly."

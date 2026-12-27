@@ -28,6 +28,11 @@ jobs:
         with:
           node-version: "24.22.3"
 
+      - name: Setup pnpm (pinned to Code - OSS packageManager)
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.26.0"
+
       - name: Setup Python
         uses: actions/setup-python@v5
         with:

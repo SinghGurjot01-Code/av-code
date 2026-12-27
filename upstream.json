@@ -4,7 +4,8 @@
     "repo": "https://github.com/microsoft/vscode.git",
     "tag": "1.151.1",
     "commit": "5333c1dd678257d8b3d71cbd683e0923ad2d3d0d",
-    "nodeVersion": "24.22.3"
+    "nodeVersion": "24.22.3",
+    "pnpmVersion": "12.26.0"
   },
   "avonCompiler": {
     "repo": "SinghGurjot01-Code/AVON",
