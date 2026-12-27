@@ -24,6 +24,7 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 Write-Host "Stripping AI, Copilot, Microsoft auth, and unused built-in bloat..."
 $removeRelPaths = @(
     "bin\copilot-shim",
+    "resources\app\out\vs\workbench\contrib\chat\browser\widget\media\chatPet",
     "resources\app\node_modules\@microsoft\copilot-sdk",
     "resources\app\node_modules\@microsoft\copilot-sdk-win32-x64",
     "resources\app\node_modules\@anthropic-ai",
@@ -161,14 +162,14 @@ New-Item -ItemType Directory -Force -Path $appDefaults | Out-Null
 Copy-Item (Join-Path $RepoRoot "defaults\settings.json") (Join-Path $appDefaults "settings.json") -Force
 Copy-Item (Join-Path $RepoRoot "THIRD_PARTY_NOTICES.md") (Join-Path $builtDir "THIRD_PARTY_NOTICES.md") -Force
 
-# 1. Upgrade Inno Setup compression from lzma -> lzma2/ultra64 (smaller installer)
+# 1. Upgrade Inno Setup compression from lzma -> lzma2/max (32-bit ISCC safe, smaller installer)
 $issFile = Join-Path $vscodeDir "build\win32\code.iss"
 if (Test-Path $issFile) {
     $iss = Get-Content $issFile -Raw
     if ($iss -match "Compression=lzma(\r?\n)") {
-        $iss = $iss -replace "Compression=lzma(\r?\n)", "Compression=lzma2/ultra64`$1LZMANumBlockThreads=2`$1"
+        $iss = $iss -replace "Compression=lzma(\r?\n)", "Compression=lzma2/max`$1"
         Set-Content -Path $issFile -Value $iss -NoNewline
-        Write-Host "Upgraded Inno Setup compression to lzma2/ultra64 (SolidCompression=yes)"
+        Write-Host "Upgraded Inno Setup compression to lzma2/max (SolidCompression=yes)"
     }
 }
 
