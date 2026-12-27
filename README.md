@@ -30,7 +30,7 @@ The official open-source editor for the **[AVON](https://avon.laroft.site/)** pr
 # 3. Build branded Code - OSS Windows x64 binary (requires Node 24.22.3 + VS Build Tools + Python)
 .\scripts\build_win_x64.ps1
 
-# 4. Package portable ZIP, Inno Setup installer, and SHA256SUMS.txt
+# 4. Package slim Inno Setup installer and SHA256SUMS.txt
 .\scripts\package_win_x64.ps1
 ```
 

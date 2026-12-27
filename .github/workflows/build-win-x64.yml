@@ -65,7 +65,7 @@ jobs:
         shell: pwsh
         run: .\scripts\build_win_x64.ps1
 
-      - name: Package portable ZIP, Inno Setup & SHA256SUMS.txt
+      - name: Package Inno Setup installer & SHA256SUMS.txt
         shell: pwsh
         run: .\scripts\package_win_x64.ps1
 
@@ -75,15 +75,6 @@ jobs:
           name: av-code-win-x64-setup
           path: |
             dist/*-setup.exe
-            dist/SHA256SUMS.txt
-          if-no-files-found: error
-
-      - name: Upload portable ZIP artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: av-code-win-x64-portable
-          path: |
-            dist/*-portable.zip
             dist/SHA256SUMS.txt
           if-no-files-found: error
 

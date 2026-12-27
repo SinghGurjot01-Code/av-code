@@ -19,18 +19,11 @@ if (-not (Test-Path $builtDir)) {
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
-# 0. Strip Copilot, AI agent SDKs, Microsoft auth, devcontainer CLI, and test bloat
-#    before creating the portable ZIP and Inno Setup installer.
-Write-Host "Stripping AI, Copilot, Microsoft auth, and unused bloat..."
+# 0. Strip Copilot, AI agent SDKs, Microsoft auth, devcontainer CLI, unused built-in
+#    extensions, non-English locales, and test bloat before building the installer.
+Write-Host "Stripping AI, Copilot, Microsoft auth, and unused built-in bloat..."
 $removeRelPaths = @(
     "bin\copilot-shim",
-    "resources\app\extensions\copilot",
-    "resources\app\extensions\microsoft-authentication",
-    "resources\app\extensions\prompt-basics",
-    "resources\app\extensions\vscode-api-tests",
-    "resources\app\extensions\vscode-colorize-tests",
-    "resources\app\extensions\vscode-colorize-perf-tests",
-    "resources\app\extensions\vscode-test-resolver",
     "resources\app\node_modules\@microsoft\copilot-sdk",
     "resources\app\node_modules\@microsoft\copilot-sdk-win32-x64",
     "resources\app\node_modules\@anthropic-ai",
@@ -39,6 +32,54 @@ $removeRelPaths = @(
     "resources\app\node_modules.asar.unpacked\@microsoft\copilot-sdk-win32-x64",
     "resources\app\node_modules.asar.unpacked\@anthropic-ai",
     "resources\app\node_modules.asar.unpacked\@devcontainers"
+)
+# Allowlist of built-in extensions to keep (everything else in resources\app\extensions is dropped;
+# users can install any language anytime in 1 click from Open VSX).
+$keepExtensions = @(
+    "av-code-core",
+    "laroft-avon-lang",
+    "bat",
+    "configuration-editing",
+    "cpp",
+    "css",
+    "css-language-features",
+    "debug-auto-launch",
+    "debug-server-ready",
+    "diff",
+    "dotenv",
+    "emmet",
+    "extension-editing",
+    "git",
+    "git-base",
+    "go",
+    "html",
+    "html-language-features",
+    "ini",
+    "javascript",
+    "json",
+    "json-language-features",
+    "log",
+    "make",
+    "markdown-basics",
+    "markdown-language-features",
+    "merge-conflict",
+    "powershell",
+    "python",
+    "references-view",
+    "rust",
+    "scss",
+    "search-result",
+    "shellscript",
+    "simple-browser",
+    "sql",
+    "terminal-suggest",
+    "theme-defaults",
+    "theme-modern-icons",
+    "theme-seti",
+    "typescript-basics",
+    "typescript-language-features",
+    "xml",
+    "yaml"
 )
 $freedBytes = 0
 foreach ($rel in $removeRelPaths) {
@@ -49,6 +90,20 @@ foreach ($rel in $removeRelPaths) {
         Remove-Item $target -Recurse -Force
         Write-Host ("  Removed {0} ({1:N1} MB)" -f $rel, ($sz / 1MB))
     }
+}
+# Drop every built-in extension not in $keepExtensions
+$extOutDir = Join-Path $builtDir "resources\app\extensions"
+$removedExtCount = 0
+$removedExtBytes = 0
+if (Test-Path $extOutDir) {
+    Get-ChildItem $extOutDir -Directory | Where-Object { $keepExtensions -notcontains $_.Name } | ForEach-Object {
+        $sz = (Get-ChildItem $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+        if ($sz) { $removedExtBytes += $sz; $freedBytes += $sz }
+        Remove-Item $_.FullName -Recurse -Force
+        $removedExtCount++
+        Write-Host ("  Removed extension {0} ({1:N1} MB)" -f $_.Name, ($sz / 1MB))
+    }
+    Write-Host ("  Removed {0} unused built-in extensions ({1:N1} MB)" -f $removedExtCount, ($removedExtBytes / 1MB))
 }
 # Catch any versioned/platform-suffixed copilot-sdk or claude-agent-sdk directories
 foreach ($nmRoot in @("resources\app\node_modules\@microsoft", "resources\app\node_modules.asar.unpacked\@microsoft")) {
@@ -77,6 +132,18 @@ Get-ChildItem (Join-Path $builtDir "resources\app") -Recurse -Filter "*.map" -Fi
 }
 Write-Host ("Total stripped bloat: {0:N1} MB" -f ($freedBytes / 1MB))
 
+# Audit top remaining unpacked directories so we can verify zero AI leftovers
+$auditDir = Join-Path $builtDir "resources\app\node_modules.asar.unpacked"
+if (Test-Path $auditDir) {
+    Write-Host "Top remaining node_modules.asar.unpacked entries:"
+    Get-ChildItem $auditDir -Directory | ForEach-Object {
+        $sz = (Get-ChildItem $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+        [PSCustomObject]@{ Name = $_.Name; MB = [Math]::Round(($sz / 1MB), 1) }
+    } | Sort-Object MB -Descending | Select-Object -First 12 | ForEach-Object {
+        Write-Host ("  {0}: {1} MB" -f $_.Name, $_.MB)
+    }
+}
+
 # Also remove copilotVersions field from built product.json if Code - OSS injected it
 $builtProd = Join-Path $builtDir "resources\app\product.json"
 if (Test-Path $builtProd) {
@@ -94,14 +161,18 @@ New-Item -ItemType Directory -Force -Path $appDefaults | Out-Null
 Copy-Item (Join-Path $RepoRoot "defaults\settings.json") (Join-Path $appDefaults "settings.json") -Force
 Copy-Item (Join-Path $RepoRoot "THIRD_PARTY_NOTICES.md") (Join-Path $builtDir "THIRD_PARTY_NOTICES.md") -Force
 
-# 1. Portable ZIP (with data/ directory note — portable mode uses .av-code beside exe or user profile)
-$zipName = "av-code-$ver-win-x64-portable.zip"
-$zipPath = Join-Path $OutDir $zipName
-if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-Write-Host "Creating portable ZIP: $zipName"
-Compress-Archive -Path (Join-Path $builtDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
+# 1. Upgrade Inno Setup compression from lzma -> lzma2/ultra64 (smaller installer)
+$issFile = Join-Path $vscodeDir "build\win32\code.iss"
+if (Test-Path $issFile) {
+    $iss = Get-Content $issFile -Raw
+    if ($iss -match "Compression=lzma(\r?\n)") {
+        $iss = $iss -replace "Compression=lzma(\r?\n)", "Compression=lzma2/ultra64`$1LZMANumBlockThreads=2`$1"
+        Set-Content -Path $issFile -Value $iss -NoNewline
+        Write-Host "Upgraded Inno Setup compression to lzma2/ultra64 (SolidCompression=yes)"
+    }
+}
 
-# 2. Optional Inno Setup installer via Code - OSS gulp target
+# 2. Build Inno Setup installer via Code - OSS gulp target (no portable ZIP)
 if (-not $SkipInstaller) {
     Push-Location $vscodeDir
     try {
