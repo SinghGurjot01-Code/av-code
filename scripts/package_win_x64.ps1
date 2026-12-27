@@ -19,6 +19,75 @@ if (-not (Test-Path $builtDir)) {
 
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
+# 0. Strip Copilot, AI agent SDKs, Microsoft auth, devcontainer CLI, and test bloat
+#    before creating the portable ZIP and Inno Setup installer.
+Write-Host "Stripping AI, Copilot, Microsoft auth, and unused bloat..."
+$removeRelPaths = @(
+    "bin\copilot-shim",
+    "resources\app\extensions\copilot",
+    "resources\app\extensions\microsoft-authentication",
+    "resources\app\extensions\prompt-basics",
+    "resources\app\extensions\vscode-api-tests",
+    "resources\app\extensions\vscode-colorize-tests",
+    "resources\app\extensions\vscode-colorize-perf-tests",
+    "resources\app\extensions\vscode-test-resolver",
+    "resources\app\node_modules\@microsoft\copilot-sdk",
+    "resources\app\node_modules\@microsoft\copilot-sdk-win32-x64",
+    "resources\app\node_modules\@anthropic-ai",
+    "resources\app\node_modules\@devcontainers",
+    "resources\app\node_modules.asar.unpacked\@microsoft\copilot-sdk",
+    "resources\app\node_modules.asar.unpacked\@microsoft\copilot-sdk-win32-x64",
+    "resources\app\node_modules.asar.unpacked\@anthropic-ai",
+    "resources\app\node_modules.asar.unpacked\@devcontainers"
+)
+$freedBytes = 0
+foreach ($rel in $removeRelPaths) {
+    $target = Join-Path $builtDir $rel
+    if (Test-Path $target) {
+        $sz = (Get-ChildItem $target -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+        if ($sz) { $freedBytes += $sz }
+        Remove-Item $target -Recurse -Force
+        Write-Host ("  Removed {0} ({1:N1} MB)" -f $rel, ($sz / 1MB))
+    }
+}
+# Catch any versioned/platform-suffixed copilot-sdk or claude-agent-sdk directories
+foreach ($nmRoot in @("resources\app\node_modules\@microsoft", "resources\app\node_modules.asar.unpacked\@microsoft")) {
+    $dir = Join-Path $builtDir $nmRoot
+    if (Test-Path $dir) {
+        Get-ChildItem $dir -Directory -Filter "copilot*" -ErrorAction SilentlyContinue | ForEach-Object {
+            $sz = (Get-ChildItem $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+            if ($sz) { $freedBytes += $sz }
+            Remove-Item $_.FullName -Recurse -Force
+            Write-Host ("  Removed {0}\{1} ({2:N1} MB)" -f $nmRoot, $_.Name, ($sz / 1MB))
+        }
+    }
+}
+# Strip unused non-English Chromium locales (keep en-US only)
+$localesDir = Join-Path $builtDir "locales"
+if (Test-Path $localesDir) {
+    Get-ChildItem $localesDir -Filter "*.pak" | Where-Object { $_.Name -ne "en-US.pak" } | ForEach-Object {
+        $freedBytes += $_.Length
+        Remove-Item $_.FullName -Force
+    }
+}
+# Strip source maps if any slipped into resources/app
+Get-ChildItem (Join-Path $builtDir "resources\app") -Recurse -Filter "*.map" -File -ErrorAction SilentlyContinue | ForEach-Object {
+    $freedBytes += $_.Length
+    Remove-Item $_.FullName -Force
+}
+Write-Host ("Total stripped bloat: {0:N1} MB" -f ($freedBytes / 1MB))
+
+# Also remove copilotVersions field from built product.json if Code - OSS injected it
+$builtProd = Join-Path $builtDir "resources\app\product.json"
+if (Test-Path $builtProd) {
+    $pj = Get-Content $builtProd -Raw | ConvertFrom-Json
+    if ($pj.PSObject.Properties["copilotVersions"]) {
+        $pj.PSObject.Properties.Remove("copilotVersions")
+        $pj | ConvertTo-Json -Depth 20 | Set-Content $builtProd -Encoding UTF8
+        Write-Host "  Stripped copilotVersions from packaged product.json"
+    }
+}
+
 # Ensure bundled defaults ship inside resources/app/av-code-defaults
 $appDefaults = Join-Path $builtDir "resources\app\av-code-defaults"
 New-Item -ItemType Directory -Force -Path $appDefaults | Out-Null
@@ -65,3 +134,7 @@ Get-ChildItem $OutDir -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | So
 Set-Content -Path $sumsPath -Value ($lines -join "`n") -Encoding ASCII
 Write-Host "Wrote SHA256SUMS.txt:"
 Get-Content $sumsPath
+Write-Host "Final packaged file sizes:"
+Get-ChildItem $OutDir -File | Sort-Object Name | ForEach-Object {
+    Write-Host ("  {0}: {1:N1} MB ({2:N0} bytes)" -f $_.Name, ($_.Length / 1MB), $_.Length)
+}

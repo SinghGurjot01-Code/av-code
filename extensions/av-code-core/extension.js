@@ -418,7 +418,28 @@ async function checkForUpdatesOnStartup() {
   }
 }
 
+async function applyFirstRunDefaults(context) {
+  if (context.globalState.get("avCode.defaultsSeeded")) return;
+  try {
+    const wb = vscode.workspace.getConfiguration("workbench");
+    await wb.update("colorTheme", "AVON Dark", vscode.ConfigurationTarget.Global);
+    await wb.update("iconTheme", "avon-icons", vscode.ConfigurationTarget.Global);
+    await wb.update("secondarySideBar.defaultVisibility", "hidden", vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration("chat").update("disableAIFeatures", true, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration("chat").update("commandCenter.enabled", false, vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration("telemetry").update("telemetryLevel", "off", vscode.ConfigurationTarget.Global);
+    await vscode.workspace.getConfiguration("avon").update("promptForIcons", false, vscode.ConfigurationTarget.Global);
+    if (process.platform === "win32") {
+      await vscode.workspace.getConfiguration("terminal.integrated.defaultProfile").update("windows", "PowerShell", vscode.ConfigurationTarget.Global);
+    }
+    await context.globalState.update("avCode.defaultsSeeded", true);
+  } catch (_) {
+    // Non-fatal if a setting key isn't registered in this Code - OSS version
+  }
+}
+
 function activate(context) {
+  applyFirstRunDefaults(context);
   targetBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 20);
   targetBarItem.command = "avCode.selectTarget";
   compilerBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 21);

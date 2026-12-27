@@ -69,11 +69,22 @@ jobs:
         shell: pwsh
         run: .\scripts\package_win_x64.ps1
 
-      - name: Upload build artifacts
+      - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: av-code-win-x64
-          path: dist/*
+          name: av-code-win-x64-setup
+          path: |
+            dist/*-setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: Upload portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: av-code-win-x64-portable
+          path: |
+            dist/*-portable.zip
+            dist/SHA256SUMS.txt
           if-no-files-found: error
 
       - name: Publish GitHub Pre-Release (on tag push)
