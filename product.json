@@ -44,6 +44,20 @@
   "releaseNotesUrl": "https://github.com/SinghGurjot01-Code/av-code/releases",
   "downloadUrl": "https://github.com/SinghGurjot01-Code/av-code/releases/latest",
   "builtInExtensions": [],
+  "defaultChatAgent": {
+    "extensionId": "disabled.none",
+    "chatExtensionId": "disabled.none",
+    "provider": {
+      "default": { "id": "disabled", "name": "Disabled" },
+      "enterprise": { "id": "disabled-enterprise", "name": "Disabled" }
+    },
+    "completionsAdvancedSetting": "disabled",
+    "providerScopes": [],
+    "entitlementUrl": "",
+    "tokenEntitlementUrl": "",
+    "mcpRegistryDataUrl": "",
+    "managedSettingsUrl": ""
+  },
   "avCodeVersion": "0.1.0-preview.1",
   "codeOssVersion": "1.151.1"
 }
